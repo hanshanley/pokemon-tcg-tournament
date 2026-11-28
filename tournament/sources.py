@@ -1,12 +1,13 @@
 import hashlib
 import io
 import json
+import os
 import re
 import tarfile
 import time
 from datetime import datetime
 from pathlib import PurePosixPath
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from bs4 import BeautifulSoup
@@ -20,11 +21,14 @@ USER_AGENT = "PokemonTournamentResearch/0.1 (local research, source snapshots)"
 
 
 def fetch(url, *, json_body=False):
+    headers = {"User-Agent": USER_AGENT}
+    parsed = urlsplit(url)
+    token = os.environ.get("GH_TOKEN")
+    if token and parsed.scheme == "https" and parsed.netloc == "api.github.com":
+        headers["Authorization"] = f"Bearer {token}"
     for attempt in range(4):
         try:
-            response = httpx.get(
-                url, timeout=60, follow_redirects=True, headers={"User-Agent": USER_AGENT}
-            )
+            response = httpx.get(url, timeout=60, follow_redirects=True, headers=headers)
         except httpx.TransportError:
             if attempt == 3:
                 raise

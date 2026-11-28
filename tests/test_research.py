@@ -278,6 +278,48 @@ def test_source_retries_transport_failures(monkeypatch):
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize(
+    ("url", "token", "authenticated"),
+    [
+        (
+            "https://api.github.com/repos/PokemonTCG/pokemon-tcg-data/commits/master",
+            "test-token",
+            True,
+        ),
+        ("https://api.github.com/repos/PokemonTCG/pokemon-tcg-data/commits/master", None, False),
+        ("https://api.github.com/repos/PokemonTCG/pokemon-tcg-data/commits/master", "", False),
+        ("https://limitlesstcg.com/tournaments", "test-token", False),
+        (
+            "https://codeload.github.com/PokemonTCG/pokemon-tcg-data/tar.gz/commit",
+            "test-token",
+            False,
+        ),
+        ("https://api.github.com.example.com/fixture", "test-token", False),
+        ("https://api.github.com@example.com/fixture", "test-token", False),
+        ("http://api.github.com/fixture", "test-token", False),
+    ],
+)
+def test_source_fetch_authenticates_only_https_github_api(monkeypatch, url, token, authenticated):
+    if token is None:
+        monkeypatch.delenv("GH_TOKEN", raising=False)
+    else:
+        monkeypatch.setenv("GH_TOKEN", token)
+
+    def get(request_url, **kwargs):
+        headers = kwargs["headers"]
+        assert bool(headers.get("User-Agent"))
+        if authenticated:
+            assert headers["Authorization"] == f"Bearer {token}"
+        else:
+            assert "Authorization" not in headers
+        return httpx.Response(
+            200, json={"sha": "commit"}, request=httpx.Request("GET", request_url)
+        )
+
+    monkeypatch.setattr("tournament.sources.httpx.get", get)
+    assert fetch(url, json_body=True) == {"sha": "commit"}
+
+
 def test_missing_energy_supplement_keeps_exact_printing_evidence(monkeypatch):
     def fake_fetch(url):
         if url.endswith("/MEE"):
