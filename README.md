@@ -243,6 +243,11 @@ between the two setup implementations.
 
 ## Validation
 
+ESLint's transitive `cross-spawn` dependency is pinned by override to the immutable upstream
+7.1.2 source archive, with its integrity recorded in `package-lock.json`. This fixes
+GHSA-ghv9-86vm-4v8m while the configured package mirror lacks the patched release.
+Return to normal registry resolution once the mirror provides a patched 7.x version.
+
 ```sh
 uv run --locked ruff check tournament tests
 uv run --locked ruff format --check tournament tests
