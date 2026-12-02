@@ -123,8 +123,25 @@ test('real browser battle, complete ZIP, offline reproduction and persistent rep
 test('Pages setup experiments retain full trials and mismatched decks remain blocked', async ({
   page,
 }) => {
-  await page.goto('./#/decks');
-  await page.locator('.row-title').first().click();
+  const ids = await importReferences(page);
+  const blocked = await page.evaluate(async (id) => {
+    const reference = await globalThis.research.staticAPI(`/decks/${id}`);
+    const deck = await globalThis.research.staticAPI('/decks', {
+      name: 'Test-only reference with mismatched Genesect ex',
+      text: reference.text.replace(
+        '3 Fire Energy MEE 10',
+        '2 Fire Energy MEE 10\n1 Genesect ex BLK 67',
+      ),
+    });
+    const detail = await globalThis.research.staticAPI(`/decks/${deck.id}`);
+    return { id: deck.id, validation: detail.current_validation, coverage: detail.battle_coverage };
+  }, ids[0]);
+  expect(blocked.validation.status).toBe('ready');
+  expect(blocked.coverage.ready).toBe(false);
+  expect(blocked.coverage.cards.find((card) => card.name === 'Genesect ex').errors).toContain(
+    'Source and executable ability lists differ.',
+  );
+  await page.goto(`./#/decks/${ids[0]}`);
   await expect(page.getByRole('heading', { name: 'Executable battle coverage' })).toBeVisible();
   await page.getByRole('button', { name: 'Run consistency experiment' }).click();
   await page.getByLabel('Accepted setups').fill('100');
@@ -141,7 +158,7 @@ test('Pages setup experiments retain full trials and mismatched decks remain blo
   await page.getByRole('link', { name: 'Battles', exact: true }).click();
   await page.getByRole('button', { name: 'New battle' }).click();
   const choices = page.getByLabel('Seat 1', { exact: true });
-  await choices.selectOption({ index: 0 });
+  await choices.selectOption(blocked.id);
   await expect(page.getByRole('button', { name: 'Resolve complete battle' })).toBeDisabled();
   await expect(page.locator('#battle-coverage')).toContainText(/differ|exact engine printings/);
 });
