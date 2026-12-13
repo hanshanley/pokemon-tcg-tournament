@@ -1,10 +1,10 @@
 {
-  "recorded_at": "2026-12-06T07:29:56.763Z",
+  "recorded_at": "2026-12-13T13:24:38.104Z",
   "source_commit": "90f27d0e14cefe48ccb2b8922a7a356b2fcf0072",
   "card_count": 20792,
   "policy_id": "international-standard-live-hij",
   "legal_marks": "H I J",
-  "verified_at": "2026-12-06T07:27:28.063151+00:00",
-  "valid_until": "2026-12-07T13:27:28.063151+00:00",
+  "verified_at": "2026-12-13T13:22:36.921800+00:00",
+  "valid_until": "2026-12-14T19:22:36.921800+00:00",
   "handbook_sha256": "4b21423f8abbe10b508b0c044f06fcba72f78e6460120515ed28c57e0bacf8c7"
 }
